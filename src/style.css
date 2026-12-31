@@ -234,6 +234,23 @@ tbody tr:hover { background: rgba(124, 157, 167, .045); }
 .mono { color: #a5b3c0; font: 10px "DM Mono", monospace; }
 .protocol { display: inline-block; padding: 3px 6px; border: 1px solid #2a3947; border-radius: 4px; color: #9aabba; font: 9px "DM Mono", monospace; }
 .time-cell { color: #8794a2; font: 10px "DM Mono", monospace; }
+.ip-link { color: #9ad9b9; text-decoration: underline; text-decoration-color: rgba(154, 217, 185, .35); text-underline-offset: 3px; }
+.ip-link:hover, .ip-link:focus-visible { color: #c1f1d8; text-decoration-color: currentColor; }
+.ip-detail-panel { padding: 22px; border: 1px solid var(--border); border-radius: 10px; background: rgba(17, 25, 35, .9); }
+.ip-back-link { color: #9ad9b9; font-size: 11px; text-decoration: none; }
+.ip-back-link:hover { text-decoration: underline; }
+.ip-detail-heading { margin-top: 24px; }
+.ip-detail-heading .eyebrow { margin-bottom: 7px; }
+.ip-detail-heading h2 { overflow-wrap: anywhere; font: 600 26px "DM Mono", monospace; }
+.ip-detail-heading > p:last-child { margin: 8px 0 0; color: var(--muted); font-size: 11px; }
+.ip-detail-heading a { color: #9ad9b9; }
+.ip-detail-message { color: var(--muted); font-size: 12px; }
+.ip-detail-section { margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--border); }
+.ip-detail-section h3 { margin: 0 0 14px; color: #dce3e9; font: 600 14px "Space Grotesk", sans-serif; }
+.ip-detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0; }
+.ip-detail-field { min-width: 0; padding: 13px; border: 1px solid #293744; border-radius: 6px; background: #101923; }
+.ip-detail-field dt { color: #8290a1; font: 9px "DM Mono", monospace; text-transform: uppercase; }
+.ip-detail-field dd { overflow-wrap: anywhere; margin: 8px 0 0; color: #dce3e9; font-size: 12px; }
 .pagination { display: flex; align-items: center; gap: 16px; padding: 12px 22px; border-top: 1px solid rgba(130, 144, 161, .1); }
 .page-size { display: flex; align-items: center; gap: 8px; color: #8290a1; font-size: 10px; white-space: nowrap; }
 .page-size select { padding: 5px 8px; border: 1px solid #2a3947; border-radius: 4px; background: #101923; color: #c3cdd6; font-size: 10px; }
@@ -290,6 +307,8 @@ tbody tr:hover { background: rgba(124, 157, 167, .045); }
   .total-card { grid-column: span 2; }
   .summary-card { min-height: 106px; padding: 14px; }
   .feed-heading { align-items: stretch; flex-direction: column; gap: 15px; padding: 18px 15px; }
+  .ip-detail-panel { padding: 16px; }
+  .ip-detail-grid { grid-template-columns: 1fr; }
   .search { width: 100%; }
   .geo-heading { flex-direction: column; gap: 12px; padding: 18px 15px 14px; }
   .geo-heading-actions { justify-content: flex-start; }
