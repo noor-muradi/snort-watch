@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Added public-IP links in alerts that open an IPinfo detail page with location, ASN, company, AS type, city, state, and country.
+
 ## v0.3.0 — 2026-11-14
 
 - Removed alert-count and file-size caps from API/UI alert retrieval.

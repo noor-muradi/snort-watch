@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import RulesPanel from "./RulesPanel.jsx";
 import GeoHeatmap from "./GeoHeatmap.jsx";
+import IpDetailPage from "./IpDetailPage.jsx";
+import { isPublicIp } from "./ip-detail.js";
 import {
   alertDate,
   isWithinAlertDateRange,
@@ -58,6 +60,16 @@ function messageOf(alert) {
   return String(field(alert, "message", "msg", "signature") ?? "Unlabeled alert");
 }
 
+function ipFromPath() {
+  const match = window.location.pathname.match(/^\/ip\/([^/]+)\/?$/);
+  if (!match) return null;
+  try {
+    return decodeURIComponent(match[1]);
+  } catch {
+    return match[1];
+  }
+}
+
 function severityLabel(severity) {
   return severity === "unknown"
     ? "No priority"
@@ -74,6 +86,7 @@ function App() {
   const [dateTo, setDateTo] = useState("");
   const [lastUpdated, setLastUpdated] = useState(null);
   const [source, setSource] = useState("");
+  const [selectedIp, setSelectedIp] = useState(ipFromPath);
   const [activeView, setActiveView] = useState(() =>
     window.sessionStorage.getItem("snort-watch-active-view") === "rules" ? "rules" : "alerts",
   );
@@ -118,6 +131,30 @@ function App() {
   useEffect(() => {
     window.sessionStorage.setItem("snort-watch-active-view", activeView);
   }, [activeView]);
+
+  useEffect(() => {
+    function syncRoute() {
+      setSelectedIp(ipFromPath());
+    }
+    window.addEventListener("popstate", syncRoute);
+    return () => window.removeEventListener("popstate", syncRoute);
+  }, []);
+
+  function openIpDetail(event, ip) {
+    if (!isPublicIp(ip)) return;
+    event.preventDefault();
+    window.history.pushState({ ipDetail: true }, "", `/ip/${encodeURIComponent(ip)}`);
+    setSelectedIp(ip);
+    window.scrollTo(0, 0);
+  }
+
+  function returnToAlerts(event) {
+    event.preventDefault();
+    window.history.pushState({}, "", "/");
+    setSelectedIp(null);
+    setActiveView("alerts");
+    window.scrollTo(0, 0);
+  }
 
   const startDate = localDateStart(dateFrom);
   const endDate = localDateStart(dateTo);
@@ -169,6 +206,34 @@ function App() {
   const pageAlerts = filteredAlerts.slice(pageStart, pageStart + pageSize);
   const paginationStart = Math.max(1, Math.min(displayedPage - 2, pageCount - 4));
   const paginationEnd = Math.min(pageCount, paginationStart + 4);
+
+  if (selectedIp !== null) {
+    return (
+      <main className="shell">
+        <header className="topbar">
+          <a className="brand" href="/" onClick={returnToAlerts} aria-label="Snort Watch home">
+            <img className="brand-logo" src="/snort-watch-logo.svg" alt="" />
+          </a>
+          <div className="connection">
+            <span className={`connection-dot ${status}`} />
+            <span>{status === "connected" ? "Live feed" : status === "loading" ? "Connecting" : "Feed unavailable"}</span>
+          </div>
+        </header>
+        <section className="intro">
+          <div>
+            <p className="eyebrow">NETWORK SECURITY · SENSOR OVERVIEW</p>
+            <h1>IP details</h1>
+            <p className="intro-copy">Public IP address information from IPinfo.</p>
+          </div>
+        </section>
+        <IpDetailPage ip={selectedIp} onBack={returnToAlerts} />
+        <footer className="page-footer">
+          <span>SNORT WATCH <b>·</b> IP DETAILS</span>
+          <span>Alert data stays on this machine</span>
+        </footer>
+      </main>
+    );
+  }
 
   return (
     <main className="shell">
@@ -376,8 +441,28 @@ function App() {
                           : ""}
                       </small>
                     </td>
-                    <td className="mono">{endpoint(alert, "source")}</td>
-                    <td className="mono">{endpoint(alert, "destination")}</td>
+                    {["source", "destination"].map((side) => {
+                      const ip = field(
+                        alert,
+                        side === "source" ? "source_ip" : "destination_ip",
+                        side === "source" ? "src" : "dst",
+                        side === "source" ? "src_addr" : "dst_addr",
+                      );
+                      const value = endpoint(alert, side);
+                      return (
+                        <td className="mono" key={side}>
+                          {isPublicIp(ip) ? (
+                            <a
+                              className="ip-link"
+                              href={`/ip/${encodeURIComponent(ip)}`}
+                              onClick={(event) => openIpDetail(event, ip)}
+                            >
+                              {value}
+                            </a>
+                          ) : value}
+                        </td>
+                      );
+                    })}
                     <td><span className="protocol">{String(field(alert, "protocol", "proto") ?? "—").toUpperCase()}</span></td>
                     <td className="time-cell">{formatTime(field(alert, "timestamp", "ts"))}</td>
                   </tr>

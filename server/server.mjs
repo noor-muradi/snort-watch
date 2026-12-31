@@ -119,7 +119,7 @@ async function serveStatic(response, pathname) {
     });
     createReadStream(filePath).pipe(response);
   } catch {
-    if (path.extname(relativePath)) {
+    if (path.extname(relativePath) && !/^ip\/[^/]+\/?$/.test(relativePath)) {
       response.writeHead(404).end("Not found");
       return;
     }
