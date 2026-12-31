@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.4.0 — 2026-12-31
 
 - Added public-IP links in alerts that open an IPinfo detail page with location, ASN, company, AS type, city, state, and country.
 
