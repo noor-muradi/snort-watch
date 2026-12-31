@@ -72,7 +72,7 @@ The Community Rules panel downloads the official archive from Snort and validate
 
 ## Local development
 
-Node.js 20+ and npm are required for local application development. This mode does not install or run Snort. Point the bridge at an existing Snort fast-alert file if you want to test alert ingestion:
+Node.js 22+ and npm are required for local application development. This mode does not install or run Snort. Point the bridge at an existing Snort fast-alert file if you want to test alert ingestion:
 
 Run the long-lived bridge, API, and development server in separate terminals:
 
@@ -83,6 +83,8 @@ npm run bridge
 npm run api
 npm run dev
 ```
+
+Pull requests to `main` run the GitHub Actions checks in [pr-checks.yml](./.github/workflows/pr-checks.yml): Semgrep, Node.js tests and build, Docker image builds, and Trivy scans for high and critical vulnerabilities.
 
 Set `SNORT_FAST_LOG` and `SNORT_JSON_LOG` to select the bridge input and JSONL output paths. The process running the bridge must be able to read the input file. For example:
 
