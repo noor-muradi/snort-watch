@@ -1,0 +1,122 @@
+name: PR Checks
+
+on:
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  pr-validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run Semgrep
+        id: semgrep
+        continue-on-error: true
+        run: |
+          python -m venv "$RUNNER_TEMP/semgrep-venv"
+          "$RUNNER_TEMP/semgrep-venv/bin/python" -m pip install --upgrade pip
+          "$RUNNER_TEMP/semgrep-venv/bin/python" -m pip install semgrep==1.55.1
+          "$RUNNER_TEMP/semgrep-venv/bin/semgrep" \
+            --strict \
+            --config p/ci \
+            --config p/security-audit \
+            --config p/secrets \
+            --json \
+            --output semgrep-report.json
+
+      - name: Upload Semgrep report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: semgrep-report-${{ github.event.pull_request.number }}
+          path: semgrep-report.json
+          if-no-files-found: ignore
+
+      - name: Fail on Semgrep findings
+        if: steps.semgrep.outcome == 'failure'
+        run: exit 1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run tests
+        run: npm test
+
+      - name: Build React app
+        run: npm run build
+
+      - name: Build console image
+        run: docker build --tag snort-watch:pr --file Dockerfile .
+
+      - name: Build Snort sensor image
+        run: docker build --tag snort-watch-sensor:pr --file snort.Dockerfile .
+
+      - name: Install Trivy
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin"
+          curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | \
+            bash -s -- -b "$RUNNER_TEMP/bin" v0.69.2
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+      - name: Download Trivy HTML template
+        run: |
+          mkdir -p trivy-template
+          curl -sSfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/html.tpl \
+            -o trivy-template/html.tpl
+
+      - name: Scan console image with Trivy
+        id: trivy_console
+        continue-on-error: true
+        run: |
+          trivy image \
+            --severity HIGH,CRITICAL \
+            --exit-code 1 \
+            --format template \
+            --template @trivy-template/html.tpl \
+            --output trivy-console-report.html \
+            snort-watch:pr
+
+      - name: Scan Snort sensor image with Trivy
+        id: trivy_sensor
+        continue-on-error: true
+        run: |
+          trivy image \
+            --severity HIGH,CRITICAL \
+            --exit-code 1 \
+            --format template \
+            --template @trivy-template/html.tpl \
+            --output trivy-sensor-report.html \
+            snort-watch-sensor:pr
+
+      - name: Upload console Trivy HTML report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: trivy-console-report-${{ github.event.pull_request.number }}
+          path: trivy-console-report.html
+          if-no-files-found: ignore
+
+      - name: Upload sensor Trivy HTML report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: trivy-sensor-report-${{ github.event.pull_request.number }}
+          path: trivy-sensor-report.html
+          if-no-files-found: ignore
+
+      - name: Fail on Trivy findings
+        if: steps.trivy_console.outcome == 'failure' || steps.trivy_sensor.outcome == 'failure'
+        run: exit 1

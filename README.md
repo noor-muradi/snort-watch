@@ -84,6 +84,8 @@ npm run api
 npm run dev
 ```
 
+Pull requests to `main` run the GitHub Actions checks in [pr-checks.yml](./.github/workflows/pr-checks.yml): Semgrep, Node.js tests and build, Docker image builds, and Trivy scans for high and critical vulnerabilities.
+
 Set `SNORT_FAST_LOG` and `SNORT_JSON_LOG` to select the bridge input and JSONL output paths. The process running the bridge must be able to read the input file. For example:
 
 ```bash
