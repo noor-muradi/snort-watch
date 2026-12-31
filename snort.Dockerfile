@@ -23,6 +23,7 @@ RUN apt-get update \
       libatomic1 \
       ca-certificates \
       tar \
+    && apt-get install -y --no-install-recommends --only-upgrade login passwd libc6 libc-bin \
     && rm -rf /var/lib/apt/lists/* \
     && mkdir -p /var/log/snort /var/lib/snort-watch /run/snort-watch \
     && chown root:1000 /var/log/snort \

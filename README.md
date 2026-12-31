@@ -72,7 +72,7 @@ The Community Rules panel downloads the official archive from Snort and validate
 
 ## Local development
 
-Node.js 20+ and npm are required for local application development. This mode does not install or run Snort. Point the bridge at an existing Snort fast-alert file if you want to test alert ingestion:
+Node.js 22+ and npm are required for local application development. This mode does not install or run Snort. Point the bridge at an existing Snort fast-alert file if you want to test alert ingestion:
 
 Run the long-lived bridge, API, and development server in separate terminals:
 
