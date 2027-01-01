@@ -289,6 +289,90 @@ tbody tr:hover { background: rgba(124, 157, 167, .045); }
 .geo-panel .maplibregl-ctrl-group button { background-color: #f0f4f8; }
 .page-footer { display: flex; justify-content: space-between; padding: 19px 2px 0; color: #596777; font: 9px "DM Mono", monospace; letter-spacing: .04em; }
 .page-footer b { padding: 0 5px; color: #3f8d72; }
+.malware-panel { margin-top: 5px; padding: 23px; border: 1px solid var(--border); border-radius: 10px; background: rgba(17, 25, 35, .9); }
+.malware-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; }
+.malware-heading .eyebrow { margin-bottom: 7px; }
+.malware-heading h2 { font-size: 21px; }
+.malware-copy { margin: 8px 0 0; color: var(--muted); font-size: 12px; }
+.malware-status { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 8px; padding: 7px 9px; border: 1px solid #4f4430; border-radius: 5px; color: #d7bd81; font: 10px "DM Mono", monospace; }
+.malware-status.online { border-color: #2e5748; color: #9cdbba; }
+.malware-status.online .connection-dot { background: var(--green); box-shadow: 0 0 8px rgba(112, 220, 173, .45); }
+.malware-status.offline .connection-dot { background: #e2b765; }
+.malware-status.restarting .connection-dot { background: #e2b765; }
+.malware-progress { display: grid; gap: 7px; margin: 18px 0 0; padding: 13px 14px; border: 1px solid #293744; border-radius: 7px; background: rgba(13, 20, 29, .72); }
+.malware-progress-heading { display: flex; justify-content: space-between; gap: 12px; color: #a5b3c0; font: 10px "DM Mono", monospace; }
+.malware-progress-heading strong { color: #9cdbba; font-weight: 600; }
+.malware-progress-track { position: relative; width: 112px; height: 112px; margin: 4px auto 0; overflow: hidden; background: transparent; }
+.malware-magnifier { position: absolute; top: 50%; left: 50%; width: 32px; height: 32px; animation: malware-magnifier-orbit 3s linear infinite; }
+.malware-lens { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; border: 2px solid #83d4ad; border-radius: 50%; background: rgba(36, 91, 70, .9); box-shadow: 0 0 12px rgba(112, 220, 173, .42), inset 0 0 8px rgba(112, 220, 173, .25); color: #d4ffe8; font: 7px/8px "DM Mono", monospace; }
+.malware-magnifier-handle { position: absolute; right: -8px; bottom: -5px; width: 13px; height: 4px; border-radius: 3px; background: #83d4ad; box-shadow: 0 0 6px rgba(112, 220, 173, .4); transform: rotate(48deg); transform-origin: left center; }
+.malware-progress-track.finished { display: grid; place-items: center; background: transparent; }
+.malware-complete-mark { display: grid; width: 58px; height: 58px; place-items: center; border: 3px solid currentColor; border-radius: 50%; font: 800 40px/1 Arial, sans-serif; }
+.malware-complete-mark.clean { color: #83d4ad; text-shadow: 0 0 10px rgba(112, 220, 173, .4); }
+.malware-complete-mark.infected, .malware-complete-mark.incomplete { color: #e0bf79; }
+.malware-complete-mark.failed { color: #fb858b; }
+.malware-complete-mark.cancelled { color: #aab7c2; }
+.malware-progress small { overflow-wrap: anywhere; color: #758495; font: 9px "DM Mono", monospace; }
+@keyframes malware-magnifier-orbit {
+  0%, 100% { transform: translate(-50%, -50%) translate(0, -27px); }
+  12.5% { transform: translate(-50%, -50%) translate(19px, -19px); }
+  25% { transform: translate(-50%, -50%) translate(27px, 0); }
+  37.5% { transform: translate(-50%, -50%) translate(19px, 19px); }
+  50% { transform: translate(-50%, -50%) translate(0, 27px); }
+  62.5% { transform: translate(-50%, -50%) translate(-19px, 19px); }
+  75% { transform: translate(-50%, -50%) translate(-27px, 0); }
+  87.5% { transform: translate(-50%, -50%) translate(-19px, -19px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .malware-magnifier { animation: none; transform: translate(-50%, -50%); }
+}
+.malware-actions { display: grid; grid-template-columns: 1fr; gap: 10px; }
+.malware-scan-form, .malware-update-card { display: flex; align-items: flex-end; gap: 12px; padding: 16px; border: 1px solid #293744; border-radius: 8px; background: rgba(13, 20, 29, .72); }
+.malware-scan-form { align-items: stretch; flex-direction: column; gap: 16px; padding: 18px; border-color: #354650; background: rgba(17, 27, 36, .9); }
+.malware-path-options { width: 100%; }
+.malware-path-options summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: #aab7c2; cursor: pointer; font-size: 11px; list-style: none; }
+.malware-path-options summary::-webkit-details-marker { display: none; }
+.malware-path-options summary::before { content: "+"; margin-right: 8px; color: #84c9a9; font: 14px "DM Mono", monospace; }
+.malware-path-options[open] summary { margin-bottom: 14px; }
+.malware-path-options[open] summary::before { content: "−"; }
+.malware-path-options summary span { margin-right: auto; }
+.malware-path-options summary small { color: #778797; font: 9px "DM Mono", monospace; text-align: right; overflow-wrap: anywhere; }
+.malware-path-options .builder-field input { min-height: 36px; }
+.malware-run-button { width: 100%; min-height: 48px; font-size: 12px; }
+.malware-stop-button { border-color: #89545a; background: #3a252b; color: #ffc6c8; }
+.malware-stop-button:hover:not(:disabled) { background: #533037; }
+.malware-scan-form .builder-field { flex: 1 1 auto; min-width: 0; }
+.malware-scan-form .builder-field small { line-height: 1.5; }
+.malware-update-card { align-items: center; justify-content: space-between; padding: 10px 14px; border-color: transparent; background: transparent; }
+.malware-update-card > div { min-width: 0; }
+.malware-update-card .eyebrow { margin-bottom: 4px; }
+.malware-update-card h3 { margin: 0; color: #edf2f5; font: 600 12px "Space Grotesk", sans-serif; }
+.malware-update-card p { margin: 4px 0 0; color: #8290a1; font-size: 9px; line-height: 1.5; }
+.malware-update-card small { display: block; margin-top: 5px; color: #e0bf79; font-size: 9px; line-height: 1.5; }
+.malware-section { margin-top: 20px; padding: 16px; border: 1px solid #293744; border-radius: 8px; background: rgba(13, 20, 29, .55); }
+.malware-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.malware-section-heading h3 { margin: 0; color: #edf2f5; font: 600 14px "Space Grotesk", sans-serif; }
+.malware-section-heading h3 span { display: inline-grid; min-width: 20px; height: 19px; place-items: center; margin-left: 5px; border: 1px solid #2d3b49; border-radius: 4px; color: #9eacba; font: 10px "DM Mono", monospace; vertical-align: 1px; }
+.malware-section-heading > small { color: #758495; font: 9px "DM Mono", monospace; }
+.malware-verdict { display: inline-flex; padding: 4px 7px; border: 1px solid #374554; border-radius: 4px; color: #94a1af; font-size: 9px; }
+.malware-verdict.clean { border-color: rgba(112, 203, 166, .24); background: rgba(112, 203, 166, .08); color: #75d1ab; }
+.malware-verdict.infected { border-color: rgba(250, 115, 123, .28); background: rgba(250, 115, 123, .08); color: #fb858b; }
+.malware-verdict.incomplete, .malware-verdict.failed { border-color: rgba(226, 183, 101, .24); background: rgba(226, 183, 101, .06); color: #e0bf79; }
+.malware-verdict.queued, .malware-verdict.running { border-color: #33434e; color: #a5e3c8; }
+.malware-path { max-width: 360px; overflow-wrap: anywhere; color: #a5b3c0; font: 10px/1.5 "DM Mono", monospace; white-space: normal; }
+.malware-count-note { margin: 9px 0 0; color: #758495; font-size: 10px; line-height: 1.5; }
+.malware-empty { margin: 0; padding: 18px 10px; color: #8290a1; font-size: 11px; text-align: center; }
+.malware-findings { display: grid; gap: 7px; margin: 10px 0 0; padding: 0; list-style: none; }
+.malware-findings li { display: grid; gap: 4px; padding: 9px 10px; border: 1px solid rgba(250, 115, 123, .2); border-radius: 5px; background: rgba(250, 115, 123, .04); }
+.malware-findings li.error { border-color: rgba(226, 183, 101, .2); background: rgba(226, 183, 101, .04); }
+.malware-findings strong { color: #fb858b; font: 10px "DM Mono", monospace; overflow-wrap: anywhere; }
+.malware-findings .error strong { color: #e0bf79; }
+.malware-findings span, .malware-findings small { color: #8794a2; font: 9px/1.5 "DM Mono", monospace; overflow-wrap: anywhere; }
+.malware-update-history { margin-top: 14px; color: #91a1af; font-size: 10px; }
+.malware-update-history summary { cursor: pointer; }
+.malware-update-history ul { display: grid; gap: 6px; margin: 10px 0 0; padding: 0; list-style: none; }
+.malware-update-history li { display: grid; grid-template-columns: 70px minmax(0, 1fr) auto; gap: 10px; padding: 8px; border: 1px solid #24313e; border-radius: 4px; }
+.malware-update-history time { color: #687787; font: 9px "DM Mono", monospace; }
 
 @media (max-width: 950px) {
   .shell { padding-right: 24px; padding-left: 24px; }
@@ -298,9 +382,10 @@ tbody tr:hover { background: rgba(124, 157, 167, .045); }
 }
 @media (max-width: 640px) {
   .shell { padding-right: 14px; padding-left: 14px; }
-  .topbar { height: 62px; }
-  .top-nav { margin-right: 8px; }
-  .top-nav button { padding: 0 8px; font-size: 11px; }
+  .topbar { height: auto; min-height: 62px; flex-wrap: wrap; padding: 7px 0; }
+  .brand-logo { width: 130px; height: auto; }
+  .top-nav { order: 3; flex: 1 0 100%; justify-content: center; height: 36px; margin: 5px 0 -7px; }
+  .top-nav button { height: 36px; padding: 0 9px; font-size: 10px; }
   .connection { font-size: 10px; }
   .intro { align-items: flex-start; flex-direction: column; gap: 20px; padding: 31px 0 22px; }
   .summary-grid { grid-template-columns: repeat(2, 1fr); gap: 9px; }
@@ -308,6 +393,11 @@ tbody tr:hover { background: rgba(124, 157, 167, .045); }
   .summary-card { min-height: 106px; padding: 14px; }
   .feed-heading { align-items: stretch; flex-direction: column; gap: 15px; padding: 18px 15px; }
   .ip-detail-panel { padding: 16px; }
+  .malware-panel { padding: 15px; }
+  .malware-heading { flex-direction: column; }
+  .malware-scan-form, .malware-update-card { align-items: flex-start; flex-direction: column; padding: 12px; }
+  .malware-section { padding: 12px; }
+  .malware-update-history li { grid-template-columns: 1fr; gap: 4px; }
   .ip-detail-grid { grid-template-columns: 1fr; }
   .search { width: 100%; }
   .geo-heading { flex-direction: column; gap: 12px; padding: 18px 15px 14px; }

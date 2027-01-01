@@ -65,6 +65,9 @@ jobs:
       - name: Build Snort sensor image
         run: docker build --tag snort-watch-sensor:pr --file snort.Dockerfile .
 
+      - name: Build ClamAV scanner image
+        run: docker build --tag snort-watch-clamav:pr --file malware-scan.Dockerfile .
+
       - name: Install Trivy
         run: |
           mkdir -p "$RUNNER_TEMP/bin"
@@ -109,6 +112,19 @@ jobs:
             --output trivy-sensor-report.html \
             snort-watch-sensor:pr
 
+      - name: Scan ClamAV scanner image with Trivy
+        id: trivy_clamav
+        continue-on-error: true
+        run: |
+          trivy image \
+            --ignorefile ./.trivyignore.yaml \
+            --severity HIGH,CRITICAL \
+            --exit-code 1 \
+            --format template \
+            --template @trivy-template/html.tpl \
+            --output trivy-clamav-report.html \
+            snort-watch-clamav:pr
+
       - name: Upload console Trivy HTML report
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -125,6 +141,14 @@ jobs:
           path: trivy-sensor-report.html
           if-no-files-found: ignore
 
+      - name: Upload ClamAV scanner Trivy HTML report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: trivy-clamav-report-${{ github.event.pull_request.number }}
+          path: trivy-clamav-report.html
+          if-no-files-found: ignore
+
       - name: Fail on Trivy findings
-        if: steps.trivy_console.outcome == 'failure' || steps.trivy_sensor.outcome == 'failure'
+        if: steps.trivy_console.outcome == 'failure' || steps.trivy_sensor.outcome == 'failure' || steps.trivy_clamav.outcome == 'failure'
         run: exit 1

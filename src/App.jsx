@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import RulesPanel from "./RulesPanel.jsx";
+import MalwareScanPanel from "./MalwareScanPanel.jsx";
 import GeoHeatmap from "./GeoHeatmap.jsx";
 import IpDetailPage from "./IpDetailPage.jsx";
 import { isPublicIp } from "./ip-detail.js";
@@ -88,7 +89,9 @@ function App() {
   const [source, setSource] = useState("");
   const [selectedIp, setSelectedIp] = useState(ipFromPath);
   const [activeView, setActiveView] = useState(() =>
-    window.sessionStorage.getItem("snort-watch-active-view") === "rules" ? "rules" : "alerts",
+    ["rules", "malware"].includes(window.sessionStorage.getItem("snort-watch-active-view"))
+      ? window.sessionStorage.getItem("snort-watch-active-view")
+      : "alerts",
   );
   const [pageSize, setPageSize] = useState(10);
   const [currentPage, setCurrentPage] = useState(1);
@@ -256,6 +259,13 @@ function App() {
           >
             Rules
           </button>
+          <button
+            className={activeView === "malware" ? "active" : ""}
+            type="button"
+            onClick={() => setActiveView("malware")}
+          >
+            Malware scan
+          </button>
         </nav>
         <div className="connection">
           <span className={`connection-dot ${status}`} />
@@ -266,11 +276,19 @@ function App() {
       <section className="intro">
         <div>
           <p className="eyebrow">NETWORK SECURITY · SENSOR OVERVIEW</p>
-          <h1>{activeView === "alerts" ? "Alert dashboard" : "Rule management"}</h1>
+          <h1>
+            {activeView === "alerts"
+              ? "Alert dashboard"
+              : activeView === "rules"
+                ? "Rule management"
+                : "Malware scanning"}
+          </h1>
           <p className="intro-copy">
             {activeView === "alerts"
               ? "A live view of detections reported by your Snort sensor."
-              : "Manage custom alert rules and apply validated changes to Snort."}
+              : activeView === "rules"
+                ? "Manage custom alert rules and apply validated changes to Snort."
+                : "Scan configured files with ClamAV and review results."}
           </p>
         </div>
         {activeView === "alerts" && (
@@ -294,7 +312,9 @@ function App() {
         </div>
       )}
 
-      {activeView === "rules" ? <RulesPanel /> : (
+      {activeView === "rules" ? <RulesPanel /> : activeView === "malware" ? (
+        <MalwareScanPanel />
+      ) : (
       <>
       <section className="summary-grid" aria-label="Alert summary">
         <article className="summary-card total-card">
@@ -548,7 +568,7 @@ function App() {
       </>
       )}
       <footer className="page-footer">
-        <span>SNORT WATCH <b>·</b> {activeView === "rules" ? "RULE MANAGEMENT" : "LOCAL SENSOR DASHBOARD"}</span>
+        <span>SNORT WATCH <b>·</b> {activeView === "rules" ? "RULE MANAGEMENT" : activeView === "malware" ? "MALWARE SCAN" : "LOCAL SENSOR DASHBOARD"}</span>
         <span>Alert data stays on this machine</span>
       </footer>
     </main>
