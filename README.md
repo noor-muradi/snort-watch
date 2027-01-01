@@ -92,6 +92,16 @@ Set `SNORT_FAST_LOG` and `SNORT_JSON_LOG` to select the bridge input and JSONL o
 SNORT_FAST_LOG=/path/to/snort.alert.fast SNORT_JSON_LOG=/path/to/alerts.jsonl npm run bridge
 ```
 
+## Malware scanning
+
+The **Malware scan** console section can start and stop on-demand scans, show detections and scan errors, and manually request a ClamAV signature update. Stopping a scan restarts the ClamAV daemon so the active `MULTISCAN` operation is terminated; the count worker remains available while it restarts. Signatures are also checked automatically every 12 hours. Scan history and update history persist in the `malware-data` volume; signature databases persist separately in `clamav-signatures`.
+
+ClamAV scans only the single host directory configured by `SCAN_PATH` in `.env`, mounted read-only at `/scan`. For example, use `SCAN_PATH=/srv/scan-target`; the UI accepts only relative paths under that configured root. Leave the scan path blank or enter `.` to scan the whole root. Scan history displays the configured host path, resolving `.` to the scan root. The default `./scan-target` directory is provided for testing and ignored by Git. Do not point the scan root at `/` or another broad tree; use the narrowest directory needed. On Docker Desktop, host files must be in a directory shared with Docker.
+
+The ClamAV daemon and its file-count endpoint run in one container and are not published to the host; the console reaches them only over a private Docker network. The scanner runs as the unprivileged `clamav` user, with all capabilities dropped except `DAC_READ_SEARCH`, which lets it read and traverse otherwise permission-restricted files under the configured scan directory. That directory remains mounted read-only; the scanner does not get access to other host paths. The endpoint counts regular files in the selected path when a scan starts and returns only the count to the console; it does not expose file contents or names. Both counting and ClamAV scanning allow up to 100 nested directories; the count is a snapshot, may differ from the files ClamAV ultimately processes if the tree changes, and is marked as a lower bound only when that limit is reached. The console needs write access to the signature database volume to run FreshClam and ask ClamAV to reload updated signatures. No files are deleted or quarantined. A clean result is not a guarantee that a file is safe, and detections can be false positives.
+
+ClamAV requires significant memory to load signatures; budget about 4 GiB for the scanner, especially during database reloads. See the [official ClamAV Docker guidance](https://docs.clamav.net/manual/Installing/Docker.html) for memory and image-version details. The scanner image is based on the `clamav/clamav-debian:1.5` feature release and adds the Node.js count endpoint.
+
 ## Dashboard behavior
 
 - The console refreshes every five seconds and filters by severity. Search covers messages, signatures, IP addresses, ports, and protocols.

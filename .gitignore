@@ -1,6 +1,8 @@
 node_modules/
 dist/
 data/
+/scan-target/*
+!/scan-target/.gitkeep
 .env
 .env.*
 !.env.example

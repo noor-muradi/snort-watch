@@ -5,6 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { readAlertRecords } from "./alerts-file.mjs";
 import { aggregateAlertLocations, createGeoIpService } from "./geoip.mjs";
+import { createMalwareScanService } from "./malware-scans.mjs";
 import { proxyRulesApi } from "./rules-api-proxy.mjs";
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -15,6 +16,17 @@ const distPath = path.join(projectRoot, "dist");
 const port = Number(process.env.PORT ?? 3100);
 const host = process.env.HOST ?? "127.0.0.1";
 const rulesApiSocket = process.env.RULES_API_SOCKET;
+const malwareScanService = createMalwareScanService({
+  statePath: path.resolve(
+    process.env.MALWARE_SCAN_STATE_PATH ??
+      path.join(projectRoot, "data", "malware-scans.json"),
+  ),
+  scanRoot: process.env.MALWARE_SCAN_ROOT ?? null,
+  scanCounterUrl: process.env.MALWARE_SCAN_COUNTER_URL ?? null,
+  scanStopUrl: process.env.MALWARE_SCAN_STOP_URL ?? null,
+  clamdHost: process.env.CLAMAV_HOST ?? "127.0.0.1",
+  clamdPort: Number(process.env.CLAMAV_PORT ?? 3310),
+});
 const geoIpService = createGeoIpService({
   databasePath:
     process.env.MAXMIND_DATABASE_PATH ??
@@ -38,6 +50,77 @@ function sendJson(response, status, payload) {
     "cache-control": "no-store",
   });
   response.end(JSON.stringify(payload));
+}
+
+async function readJsonBody(request) {
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of request) {
+    size += chunk.length;
+    if (size > 64 * 1024) {
+      const error = new Error("Request body is too large.");
+      error.status = 413;
+      throw error;
+    }
+    chunks.push(chunk);
+  }
+  try {
+    return JSON.parse(Buffer.concat(chunks).toString("utf8"));
+  } catch {
+    const error = new Error("Request body must be valid JSON.");
+    error.status = 400;
+    throw error;
+  }
+}
+
+async function handleMalwareApi(request, response, url) {
+  try {
+    if (request.method === "GET" && url.pathname === "/api/malware/status") {
+      sendJson(response, 200, await malwareScanService.getScannerStatus());
+      return;
+    }
+    if (request.method === "GET" && url.pathname === "/api/malware/scans") {
+      const requestedLimit = Number(url.searchParams.get("limit") ?? 100);
+      const limit = Number.isInteger(requestedLimit)
+        ? Math.min(Math.max(requestedLimit, 1), 200)
+        : 100;
+      sendJson(response, 200, { scans: await malwareScanService.listScans(limit) });
+      return;
+    }
+    if (request.method === "GET" && url.pathname === "/api/malware/updates") {
+      sendJson(response, 200, { updates: await malwareScanService.listUpdates() });
+      return;
+    }
+    const stopMatch = url.pathname.match(
+      /^\/api\/malware\/scans\/([0-9a-f-]{36})\/stop$/i,
+    );
+    if (request.method === "POST" && stopMatch) {
+      const body = await readJsonBody(request);
+      if (body?.scanId !== stopMatch[1]) {
+        const error = new Error("The scan ID in the request does not match the URL.");
+        error.status = 400;
+        throw error;
+      }
+      const scan = await malwareScanService.stopScan(stopMatch[1]);
+      sendJson(response, 202, { scan });
+      return;
+    }
+    if (request.method === "POST" && url.pathname === "/api/malware/scans") {
+      const body = await readJsonBody(request);
+      const scan = await malwareScanService.createScan(body.path);
+      sendJson(response, 202, { scan });
+      return;
+    }
+    if (request.method === "POST" && url.pathname === "/api/malware/updates") {
+      await readJsonBody(request);
+      const update = await malwareScanService.requestSignatureUpdate();
+      sendJson(response, 202, { update });
+      return;
+    }
+    sendJson(response, 404, { error: "Malware scan API route not found." });
+  } catch (error) {
+    sendJson(response, error.status ?? 500, { error: error.message });
+  }
 }
 
 async function serveAlerts(response) {
@@ -134,6 +217,10 @@ const server = createServer((request, response) => {
     proxyRulesApi(request, response, url, rulesApiSocket);
     return;
   }
+  if (url.pathname.startsWith("/api/malware/")) {
+    void handleMalwareApi(request, response, url);
+    return;
+  }
   if (request.method !== "GET") {
     sendJson(response, 405, { error: "Only GET requests are supported." });
     return;
@@ -155,17 +242,19 @@ const server = createServer((request, response) => {
 server.listen(port, host, () => {
   console.info(`Snort Watch API listening on http://${host}:${port}`);
   console.info(`Reading JSON alerts from ${dataPath}`);
+  void malwareScanService.start().catch((error) =>
+    console.error(`Malware scan history initialization failed: ${error.message}`),
+  );
   void geoIpService.start().catch((error) =>
     console.error(`MaxMind geolocation initialization failed: ${error.message}`),
   );
 });
 
-process.on("SIGTERM", () => {
+async function shutdown() {
   geoIpService.stop();
+  await malwareScanService.stop();
   server.close(() => process.exit(0));
-});
+}
 
-process.on("SIGINT", () => {
-  geoIpService.stop();
-  server.close(() => process.exit(0));
-});
+process.on("SIGTERM", () => void shutdown());
+process.on("SIGINT", () => void shutdown());

@@ -55,6 +55,12 @@ services:
       HOST: 0.0.0.0
       PORT: 3100
       SNORT_JSON_LOG: /data/alerts.jsonl
+      MALWARE_SCAN_STATE_PATH: /malware/malware-scans.json
+      MALWARE_SCAN_ROOT: ${SCAN_PATH:-./scan-target}
+      MALWARE_SCAN_COUNTER_URL: http://clamav:3188/count
+      MALWARE_SCAN_STOP_URL: http://clamav:3188/stop
+      CLAMAV_HOST: clamav
+      CLAMAV_PORT: 3310
       RULES_API_SOCKET: /run/snort-watch/rules-manager.sock
       MAXMIND_ACCOUNT_ID: ${MAXMIND_ACCOUNT_ID:-}
       MAXMIND_LICENSE_KEY: ${MAXMIND_LICENSE_KEY:-}
@@ -63,14 +69,23 @@ services:
       - "127.0.0.1:3100:3100"
     volumes:
       - alerts-data:/data:ro
+      - malware-data:/malware
+      - clamav-signatures:/var/lib/clamav
       - maxmind-data:/geoip
       - sensor-run:/run/snort-watch
+    networks:
+      - default
+      - malware-internal
     read_only: true
     cap_drop:
       - ALL
     depends_on:
-      - bridge
-      - sensor
+      bridge:
+        condition: service_started
+      sensor:
+        condition: service_started
+      clamav:
+        condition: service_healthy
     healthcheck:
       test:
         - CMD
@@ -83,9 +98,61 @@ services:
       start_period: 5s
     restart: unless-stopped
 
+  clamav:
+    build:
+      context: .
+      dockerfile: malware-scan.Dockerfile
+    image: snort-watch-clamav:local
+    user: "0:0"
+    environment:
+      CLAMAV_NO_MILTERD: "true"
+      CLAMAV_NO_FRESHCLAMD: "true"
+      CLAMD_HOST: 127.0.0.1
+      CLAMD_PORT: 3310
+      HOST: 0.0.0.0
+      PORT: 3188
+    volumes:
+      - "${SCAN_PATH:-./scan-target}:/scan:ro"
+      - clamav-signatures:/var/lib/clamav
+    read_only: true
+    cap_drop:
+      - ALL
+    cap_add:
+      - DAC_READ_SEARCH
+      - SETUID
+      - SETGID
+      - SETPCAP
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:mode=1777
+      - /var/log/clamav:uid=1000,gid=1000,mode=0755
+    init: true
+    networks:
+      - malware-internal
+      - malware-egress
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3188/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 10m
+    restart: unless-stopped
+
 volumes:
   alerts-data:
+  malware-data:
+  clamav-signatures:
   snort-logs:
   snort-rules:
   sensor-run:
   maxmind-data:
+
+networks:
+  malware-internal:
+    internal: true
+  malware-egress:
